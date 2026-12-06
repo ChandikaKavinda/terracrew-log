@@ -25,6 +25,7 @@ export type Database = {
           quantity: number
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           created_at?: string
@@ -76,6 +77,7 @@ export type Database = {
           transplanted_on: string | null
           variety: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -158,10 +160,11 @@ export type Database = {
           ph_max: number | null
           ph_min: number | null
           season: string | null
-          stage_targets: Json
+          stage_targets: NonNullable<Json>
           water_temp_max: number | null
           water_temp_min: number | null
         }
+        ComputedFields: never
         Insert: {
           air_temp_max?: number | null
           air_temp_min?: number | null
@@ -186,7 +189,7 @@ export type Database = {
           ph_max?: number | null
           ph_min?: number | null
           season?: string | null
-          stage_targets?: Json
+          stage_targets?: NonNullable<Json>
           water_temp_max?: number | null
           water_temp_min?: number | null
         }
@@ -214,7 +217,7 @@ export type Database = {
           ph_max?: number | null
           ph_min?: number | null
           season?: string | null
-          stage_targets?: Json
+          stage_targets?: NonNullable<Json>
           water_temp_max?: number | null
           water_temp_min?: number | null
         }
@@ -253,6 +256,7 @@ export type Database = {
           water_source: string
           water_temp: number | null
         }
+        ComputedFields: never
         Insert: {
           air_temp?: number | null
           automation_ok?: boolean
@@ -352,6 +356,7 @@ export type Database = {
           vpd_max: number
           vpd_min: number
         }
+        ComputedFields: never
         Insert: {
           albert_ec_per_g_l?: number
           capex_years?: number
@@ -403,6 +408,7 @@ export type Database = {
           width_cm: number | null
           zone: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           check_id?: string | null
@@ -466,6 +472,7 @@ export type Database = {
           rejected: number
           total_weight_kg: number
         }
+        ComputedFields: never
         Insert: {
           avg_brix?: number | null
           avg_leaf_count?: number | null
@@ -529,6 +536,7 @@ export type Database = {
           unit: string
           unit_cost: number
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -562,6 +570,7 @@ export type Database = {
           reason: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           change: number
           created_at?: string
@@ -596,6 +605,7 @@ export type Database = {
           notes: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           done_at?: string
           id?: string
@@ -623,6 +633,7 @@ export type Database = {
           pot_id: string
           starts_on: string
         }
+        ComputedFields: never
         Insert: {
           allocation_id: string
           batch_id: string
@@ -660,6 +671,7 @@ export type Database = {
           full_name: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -679,7 +691,7 @@ export type Database = {
           batch_id: string | null
           check_id: string | null
           created_at: string
-          defect_counts: Json
+          defect_counts: NonNullable<Json>
           disease: number
           healthy: number
           id: string
@@ -692,11 +704,12 @@ export type Database = {
           other: number
           tipburn: number
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           check_id?: string | null
           created_at?: string
-          defect_counts?: Json
+          defect_counts?: NonNullable<Json>
           disease?: number
           healthy?: number
           id?: string
@@ -713,7 +726,7 @@ export type Database = {
           batch_id?: string | null
           check_id?: string | null
           created_at?: string
-          defect_counts?: Json
+          defect_counts?: NonNullable<Json>
           disease?: number
           healthy?: number
           id?: string
@@ -758,6 +771,7 @@ export type Database = {
           tx_date: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           batch_id?: string | null
@@ -809,6 +823,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
