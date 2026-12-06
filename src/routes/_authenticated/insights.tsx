@@ -7,7 +7,8 @@ import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContai
 import { supabase } from "@/integrations/supabase/client";
 import { useBatches, useMe, LKR } from "@/lib/use-me";
 import { useProfiles, targetsOf, potZone, isBrix, type Zone } from "@/lib/crop-profiles";
-import { DEFAULT_SETTINGS, dayNum, daysToTarget, harvestDay, remainingPlants, fromDayNum, shareCost, slope, capexPerCycle, priceForMargin, useFarmSettings, type FarmSettings } from "@/lib/agronomy";
+import { DEFAULT_SETTINGS, dayNum, daysToTarget, harvestDay, remainingPlants, fromDayNum, shareCost, slope, capexPerCycle, priceForMargin, isCapitalExpense, useFarmSettings, type FarmSettings } from "@/lib/agronomy";
+import { useCapitalInvestment } from "@/lib/use-capital";
 import { usePopulation } from "@/lib/use-population";
 import { SeedingPrompts } from "@/components/seeding-prompts";
 import { ProfitSimulator } from "@/components/profit-simulator";
@@ -242,20 +243,21 @@ function Planner({ batches, s }: { batches: B[]; s: FarmSettings }) {
 }
 
 function Economics({ batches, harvests, s }: { batches: B[]; harvests: H[]; s: FarmSettings }) {
+  const capexTotal = useCapitalInvestment();
   const { data: tx = [] } = useQuery({ queryKey: ["transactions"], queryFn: async () => (await supabase.from("transactions").select("*").order("tx_date", { ascending: false })).data ?? [] });
   const rows = useMemo(() => {
     const cost: Record<string, number> = {}, direct: Record<string, number> = {}, income: Record<string, number> = {};
     const win = (b: B) => ({ a: b.seeded_on, z: b.harvested_on ?? today() });
-    const capexTotal = tx.filter((t) => t.kind === "expense" && t.category === "Capital equipment" && !t.batch_id).reduce((a, t) => a + Number(t.amount), 0);
     const perCycle = capexPerCycle(capexTotal, s.capex_years, s.cycles_per_year);
     const capex: Record<string, number> = {};
     for (const b of batches) if (b.status !== "nursery") { const k = (b.plant_count ?? 0) / s.total_slots * perCycle; capex[b.id] = k; }
     for (const t of tx) {
+      if (t.kind === "expense" && isCapitalExpense(t.category)) continue;
       const amt = Number(t.amount);
       if (t.batch_id) {
         if (t.kind === "income") income[t.batch_id] = (income[t.batch_id] ?? 0) + amt;
         else { direct[t.batch_id] = (direct[t.batch_id] ?? 0) + amt; cost[t.batch_id] = (cost[t.batch_id] ?? 0) + amt; }
-      } else if (t.kind === "expense" && t.category !== "Capital equipment") {
+      } else if (t.kind === "expense") {
         const active: Record<string, number> = {};
         for (const b of batches) { const w = win(b); if (t.tx_date >= w.a && t.tx_date <= w.z) active[b.id] = b.plant_count ?? b.germinated ?? b.seeds_sown ?? 1; }
         for (const [k, v] of Object.entries(shareCost(amt, active))) cost[k] = (cost[k] ?? 0) + v;
@@ -270,7 +272,7 @@ function Economics({ batches, harvests, s }: { batches: B[]; harvests: H[]; s: F
       const perHead = heads ? c / heads : null;
       return { b, c, cx, d: direct[b.id] ?? 0, inc, heads, projected: !harvested, perHead, price: perHead !== null ? priceForMargin(perHead, s.target_margin_pct) : null };
     }).filter((r) => r.c || r.inc);
-  }, [tx, batches, harvests, s]);
+  }, [tx, batches, harvests, s, capexTotal]);
 
   return (
     <Section title="Cost per head & margin by batch" desc="Expenses tagged to a batch count directly. Shared costs (electricity, water, labour…) are split across batches in the system on that date by plant count. Capital equipment is recovered over the asset lifespan and split by pots used. Suggested price gives your target margin.">
@@ -315,7 +317,7 @@ function SettingsForm({ s }: { s: FarmSettings }) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const row: Record<string, number> = {};
-    for (const [k] of FIELDS) { const n = Number(v[k]); if (!(n > 0)) { toast.error("All values must be above 0"); return; } row[k] = n; }
+    for (const [k] of FIELDS) { const n = Number(v[k]); if (!Number.isFinite(n) || (k === "target_margin_pct" ? n < 0 || n >= 100 : n <= 0)) { toast.error(k === "target_margin_pct" ? "Target margin must be between 0 and 99%" : "All values must be above 0"); return; } row[k] = n; }
     const { error } = await supabase.from("farm_settings").upsert({ id: 1, ...row, updated_at: new Date().toISOString() });
     if (error) { toast.error(error.message); return; }
     toast.success("Settings saved"); qc.invalidateQueries({ queryKey: ["farm_settings"] });

@@ -62,7 +62,7 @@ function InventoryPage() {
     { key: "reason", label: "Reason", full: true },
   ];
 
-  const refresh = () => ["inventory", "inventory-moves", "dashboard", "transactions", "fin-summary"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+  const refresh = () => ["inventory", "capital-assets", "inventory-moves", "dashboard", "transactions", "fin-summary"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
   const cats = useMemo(() => ["All", ...new Set([...CATEGORIES.filter((c) => items.some((i) => i.category === c)), ...items.map((i) => i.category)])], [items]);
   const shown = items.filter((i) => (cat === "All" || i.category === cat) && i.name.toLowerCase().includes(search.toLowerCase()));
@@ -138,7 +138,7 @@ function InventoryPage() {
                     <TableCell>{i.category}</TableCell>
                     <TableCell>{Number(i.quantity)} {i.unit}</TableCell>
                     <TableCell>{Number(i.reorder_level)} {i.unit}</TableCell>
-                    <TableCell className="whitespace-nowrap">{Number(i.unit_cost) ? `Rs ${(Number(i.unit_cost) * Math.max(1, Number(i.quantity))).toLocaleString()}` : "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap">{Number(i.unit_cost) ? `Rs ${(Number(i.unit_cost) * Math.max(0, Number(i.quantity))).toLocaleString()}` : "—"}</TableCell>
                     <TableCell><Badge variant={st.v}>{st.label}</Badge></TableCell>
                     <TableCell className="whitespace-nowrap text-right">
                       <Button size="sm" variant="ghost" onClick={() => setDlg({ kind: "use", item: i })}>Use</Button>
@@ -192,6 +192,7 @@ function InventoryPage() {
           const p = fromVals(v, itemFields);
           if (!p["name"]) return "Item name required";
           const row = { name: String(p["name"]).slice(0, 100), category: (p["category"] as string) || "Other", unit: (p["unit"] as string) || "units", quantity: (p["quantity"] as number) ?? 0, reorder_level: (p["reorder_level"] as number) ?? 0, unit_cost: (p["unit_cost"] as number) ?? 0, notes: ((p["notes"] as string) || "").slice(0, 1000) || null };
+          if (row.quantity < 0 || row.unit_cost < 0) return "Quantity and unit cost cannot be negative";
           if (dlg?.kind === "edit" && dlg.item) { const e = await updateRow("inventory_items", dlg.item.id, row); if (e) return e; }
           else { const { error } = await supabase.from("inventory_items").insert(row); if (error) return error.message; }
           toast.success("Item saved"); refresh(); return null;

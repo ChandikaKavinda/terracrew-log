@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useCapitalInvestment } from "@/lib/use-capital";
 import { useFarmSettings } from "@/lib/agronomy";
 import { simulateUnitCost, type SimInput } from "@/lib/agronomy";
 import { LKR } from "@/lib/use-me";
@@ -28,12 +27,10 @@ const FIELDS: { k: keyof SimInput; label: string; min: number; max: number; step
 
 export function ProfitSimulator() {
   const { data: fs } = useFarmSettings();
-  const { data: capex } = useQuery({ queryKey: ["capex-total"], queryFn: async () => {
-    const { data } = await supabase.from("inventory_items").select("unit_cost, quantity").eq("category", "Capital assets");
-    return (data ?? []).reduce((a, x) => a + Number(x.unit_cost) * Math.max(1, Number(x.quantity)), 0);
-  } });
+  const capex = useCapitalInvestment();
   const [v, setV] = useState(DEFAULTS);
-  useEffect(() => { if (capex || fs) setV((x) => ({ ...x, ...(capex ? { capexTotal: capex } : {}), ...(fs ? { capexYears: fs.capex_years, cyclesPerYear: fs.cycles_per_year, targetMarginPct: fs.target_margin_pct } : {}) })); }, [capex, fs]);
+  const farmDefaults = { ...DEFAULTS, capexTotal: capex, capexYears: fs?.capex_years ?? 5, cyclesPerYear: fs?.cycles_per_year ?? 10, targetMarginPct: fs?.target_margin_pct ?? 25 };
+  useEffect(() => { setV((x) => ({ ...x, capexTotal: capex, ...(fs ? { capexYears: fs.capex_years, cyclesPerYear: fs.cycles_per_year, targetMarginPct: fs.target_margin_pct } : {}) })); }, [capex, fs]);
   const s = simulateUnitCost(v);
   const set = (k: keyof SimInput, n: number) => setV((x) => ({ ...x, [k]: Number.isFinite(n) ? n : 0 }));
   const stat = (label: string, val: string, tone?: "good" | "bad") => (
@@ -55,7 +52,7 @@ export function ProfitSimulator() {
               {f.slider && <Slider min={f.min} max={f.max} step={f.step} value={[v[f.k] ?? 0]} onValueChange={([n]) => set(f.k, n ?? 0)} />}
             </div>
           ))}
-          <Button variant="ghost" size="sm" onClick={() => setV(DEFAULTS)}>Reset</Button>
+          <Button variant="ghost" size="sm" onClick={() => setV(farmDefaults)}>Reset</Button>
         </div>
         <div className="space-y-3">
           <div className="rounded-xl border-2 border-primary bg-primary/10 p-4">

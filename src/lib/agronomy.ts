@@ -132,7 +132,19 @@ export function capexPerCycle(total: number, years: number, cyclesPerYear: numbe
 /** Price that leaves the target margin on revenue after all costs. */
 export function priceForMargin(cost: number, marginPct: number): number | null {
   const m = marginPct / 100;
-  return m < 1 ? cost / (1 - m) : null;
+  return Number.isFinite(cost) && m >= 0 && m < 1 ? cost / (1 - m) : null;
+}
+export function isCapitalExpense(category: string) {
+  return category === "Capital equipment" || category === "Capital assets";
+}
+/** Registered asset value plus unregistered capital purchases; never count both for a linked asset. */
+export function capitalInvestment(
+  items: { id: string; quantity: number; unit_cost: number }[],
+  expenses: { kind: string; category: string; amount: number; inventory_item_id: string | null }[],
+) {
+  const ids = new Set(items.map((i) => i.id));
+  const assets = items.reduce((a, i) => a + Number(i.unit_cost) * Math.max(0, Number(i.quantity)), 0);
+  return assets + expenses.filter((t) => t.kind === "expense" && isCapitalExpense(t.category) && (!t.inventory_item_id || !ids.has(t.inventory_item_id))).reduce((a, t) => a + Number(t.amount), 0);
 }
 export function simulateUnitCost(i: SimInput) {
   const heads = Math.max(0, i.plants * (1 - Math.min(100, Math.max(0, i.mortalityPct)) / 100));
